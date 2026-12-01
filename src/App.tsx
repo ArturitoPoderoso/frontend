@@ -483,7 +483,7 @@ function StudentPage({
     [courses],
   );
   const picked = Object.entries(selected)
-    .filter(([_, id]) => !!id)
+    .filter(([, id]) => !!id)
     .map(([cidStr, id]) => {
       const cid = Number(cidStr);
       const sec = sections.find((x) => x.id === id);
@@ -1457,7 +1457,6 @@ function AdminPage({
   >([]);
   const [error, setError] = useState("");
   const [sectionSearch, setSectionSearch] = useState("");
-  const [showPhaseConfirm, setShowPhaseConfirm] = useState<"PRE_ENROLL" | "ENROLL" | "DRAFT" | null>(null);
   const [ofertaPeriod, setOfertaPeriod] = useState("");
   const [link, setLink] = useState<Record<number, number>>({});
   async function refresh() {
@@ -1675,41 +1674,6 @@ function AdminPage({
                 {currentPeriod?.status === "enroll" ? "✅ Matrícula Activa (Click para Cerrar)" : "Activar Matrícula Oficial"}
               </button>
             </div>
-          </div>
-
-          {showPhaseConfirm && (
-            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
-              <div className="panel" style={{ maxWidth: '400px', width: '90%', textAlign: 'center', margin: '20px' }}>
-                <h2 style={{ marginBottom: '1rem', color: 'var(--text-strong)' }}>Confirmar Acción</h2>
-                <p style={{ marginBottom: '2rem', color: 'var(--text-soft)' }}>
-                  ¿Estás seguro de que deseas cambiar la fase a {showPhaseConfirm === "PRE_ENROLL" ? "Pre-Matrícula" : (showPhaseConfirm === "ENROLL" ? "Matrícula Oficial" : "Borrador (Desactivado)")} para el ciclo {currentPeriod?.code}?
-                </p>
-                <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
-                  <button className="btn outline" onClick={() => setShowPhaseConfirm(null)}>Cancelar</button>
-                  <button className="btn primary" onClick={() => { void updatePhases(showPhaseConfirm); setShowPhaseConfirm(null); }}>Confirmar</button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div style={{ marginTop: '40px' }} className="panel">
-            <span className="eyebrow">PREPARATIVOS FUTUROS</span>
-            <h2>Adjuntar nueva malla curricular</h2>
-            <p style={{ color: 'var(--text-soft)', marginBottom: '15px' }}>
-              Utiliza esta opción únicamente cuando se apruebe y publique oficialmente un nuevo plan de estudios (ej. Malla 2030).
-            </p>
-            
-            <label style={{ display: 'inline-block', padding: '30px 20px', background: 'var(--surface)', border: '2px dashed var(--border)', borderRadius: '12px', cursor: 'not-allowed', color: 'var(--text-soft)', textAlign: 'center', width: '100%', maxWidth: '400px', opacity: 0.7 }}>
-              <span style={{ display: 'block', fontSize: '1.5rem', marginBottom: '8px' }}>📁</span>
-              <strong style={{ display: 'block', fontSize: '1.1rem', marginBottom: '4px' }}>Seleccionar archivo JSON</strong>
-              <small>Arrastra tu archivo aquí o haz clic para explorar</small>
-              <input type="file" disabled style={{ display: 'none' }} />
-            </label>
-            
-            <br />
-            <button className="btn outline" disabled style={{ marginTop: '15px' }}>
-              Subir y Procesar Malla
-            </button>
           </div>
         </div>
         );
