@@ -31,10 +31,13 @@ export default function App() {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    csrf()
-      .then(() => api<Identity>("/me/"))
-      .then(setMe)
-      .catch(() => {})
+    Promise.all([
+      csrf().catch(() => ""),
+      api<Identity>("/me/").catch(() => null),
+    ])
+      .then(([, identityData]) => {
+        if (identityData) setMe(identityData);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -67,7 +70,6 @@ export default function App() {
         onLogin={(v) => {
           setMe(v);
           setPage("inicio");
-          void api<Identity>("/me/").then(setMe);
         }}
       />
     );

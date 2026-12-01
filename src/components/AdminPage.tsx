@@ -53,6 +53,14 @@ export default function AdminPage({
     void refresh();
   }, []);
 
+  useEffect(() => {
+    if (page === "auditoria") {
+      api<typeof audit>("/admin/audit/")
+        .then(setAudit)
+        .catch(() => {});
+    }
+  }, [page]);
+
   async function submit(
     path: string,
     method: string,
@@ -61,8 +69,126 @@ export default function AdminPage({
   ) {
     setError("");
     try {
-      await api(path, method, body);
+      const res = await api<{
+        ok?: boolean;
+        section?: AdminData["sections"][number];
+      }>(path, method, body);
       inform(success);
+
+      if (
+        method === "PATCH" &&
+        path.startsWith("/admin/sections/") &&
+        res?.section
+      ) {
+        const updated = res.section;
+        setData((old) =>
+          old
+            ? {
+                ...old,
+                sections: old.sections.map((s) =>
+                  s.id === updated.id ? updated : s,
+                ),
+              }
+            : old,
+        );
+        return;
+      }
+
+      if (
+        method === "PATCH" &&
+        path.startsWith("/admin/students/") &&
+        body &&
+        typeof body === "object"
+      ) {
+        const idMatch = path.match(/\/admin\/students\/(\d+)\//);
+        const sid = idMatch ? Number(idMatch[1]) : 0;
+        const patchBody = body as Record<string, unknown>;
+        if (sid) {
+          setData((old) =>
+            old
+              ? {
+                  ...old,
+                  students: old.students.map((st) => {
+                    if (st.id !== sid) return st;
+                    return {
+                      ...st,
+                      full_name:
+                        typeof patchBody.full_name === "string"
+                          ? patchBody.full_name
+                          : st.full_name,
+                      email:
+                        typeof patchBody.email === "string"
+                          ? patchBody.email
+                          : st.email,
+                      active:
+                        typeof patchBody.active === "boolean"
+                          ? patchBody.active
+                          : typeof patchBody.temporary_password === "string"
+                            ? true
+                            : patchBody.enable_activation === true
+                              ? false
+                              : st.active,
+                      activation_pending:
+                        patchBody.enable_activation === true
+                          ? true
+                          : typeof patchBody.temporary_password === "string"
+                            ? false
+                            : st.activation_pending,
+                    };
+                  }),
+                }
+              : old,
+          );
+          return;
+        }
+      }
+
+      if (
+        method === "PATCH" &&
+        path.startsWith("/admin/periods/") &&
+        body &&
+        typeof body === "object"
+      ) {
+        const idMatch = path.match(/\/admin\/periods\/(\d+)\//);
+        const pid = idMatch ? Number(idMatch[1]) : 0;
+        const patchBody = body as Record<string, unknown>;
+        setData((old) => {
+          if (!old) return old;
+          const target = old.periods.find((p) => p.id === pid);
+          const year = target?.code.slice(0, 4);
+          return {
+            ...old,
+            periods: old.periods.map((p) =>
+              year && p.code.startsWith(year)
+                ? {
+                    ...p,
+                    status:
+                      typeof patchBody.status === "string"
+                        ? patchBody.status
+                        : p.status,
+                    convalidation_active:
+                      typeof patchBody.convalidation_active === "boolean"
+                        ? patchBody.convalidation_active
+                        : p.convalidation_active,
+                  }
+                : p,
+            ),
+          };
+        });
+        await reloadMe();
+        return;
+      }
+
+      if (method === "POST" && path === "/admin/grades/") {
+        return;
+      }
+
+      if (method === "POST" && path === "/admin/sections/") {
+        const d = await api<AdminData>("/admin/data/");
+        setData(d);
+        return;
+      }
+
       await refresh();
       await reloadMe();
     } catch (e) {
@@ -170,22 +296,19 @@ export default function AdminPage({
           const updatePhases = async (
             newState: "PRE_ENROLL" | "ENROLL" | "DRAFT",
           ) => {
-            try {
-              const status =
-                newState === "PRE_ENROLL"
-                  ? "pre"
-                  : newState === "ENROLL"
-                    ? "enroll"
-                    : "draft";
-              if (currentPeriod)
-                await api(`/admin/periods/${currentPeriod.id}/`, "PATCH", {
-                  status,
-                });
-              inform(`Fase actualizada a ${newState} correctamente`);
-              await refresh();
-              await reloadMe();
-            } catch (e) {
-              setError(explain(e));
+            const status =
+              newState === "PRE_ENROLL"
+                ? "pre"
+                : newState === "ENROLL"
+                  ? "enroll"
+                  : "draft";
+            if (currentPeriod) {
+              await submit(
+                `/admin/periods/${currentPeriod.id}/`,
+                "PATCH",
+                { status },
+                `Fase actualizada a ${newState} correctamente`,
+              );
             }
           };
 

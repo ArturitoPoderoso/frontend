@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { AlertCircle, GraduationCap, ShieldCheck, Users } from "lucide-react";
 
-import { api, csrf, type Identity, type Role } from "../api";
+import { api, type Identity, type Role } from "../api";
 
 function explain(error: unknown) {
   return error instanceof Error ? error.message : String(error);
@@ -25,7 +25,6 @@ export function Login({ onLogin }: { onLogin: (identity: Identity) => void }) {
     setError("");
     setBusy(true);
     try {
-      await csrf();
       onLogin(await api<Identity>("/auth/login/", "POST", { email, password }));
     } catch (requestError) {
       setError(explain(requestError));

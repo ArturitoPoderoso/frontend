@@ -173,8 +173,14 @@ export async function api<T>(
     }
     throw Error(msg);
   }
-  const result = (await r.json()) as T;
-  if (path === "/auth/login/") await csrf();
+  const result = (await r.json()) as T & { csrfToken?: string };
+  if (
+    result &&
+    typeof result === "object" &&
+    typeof result.csrfToken === "string"
+  ) {
+    csrfToken = result.csrfToken;
+  }
   return result;
 }
 export async function downloadReceipt(id: number, period: string) {
