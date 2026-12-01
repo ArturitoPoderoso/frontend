@@ -180,22 +180,14 @@ export default function StudentPage({
     [picked, sections],
   );
 
-  const annualStartCycle = useMemo(() => {
-    const pending = courses.filter((c) => !c.passed);
-    if (!pending.length) return 1;
-    const mandatory = pending.filter((c) => !c.elective_track);
-    const firstPending = mandatory.length
-      ? mandatory[0].semester || 1
-      : pending[0].semester || 1;
-    return Math.floor((firstPending - 1) / 2) * 2 + 1;
-  }, [courses]);
-
-  const prerequisites = (c: Course) =>
-    c.prerequisites.filter((p) => {
+  const prerequisites = (c: Course) => {
+    const coursePairStart = Math.floor(((c.semester || 1) - 1) / 2) * 2 + 1;
+    return c.prerequisites.filter((p) => {
       const pCourse = courses.find((x) => x.id === p.id);
       if (!pCourse || pCourse.passed) return false;
-      return pCourse.semester === null || pCourse.semester < annualStartCycle;
+      return pCourse.semester === null || pCourse.semester < coursePairStart;
     });
+  };
 
   async function action(kind: "pre" | "enroll") {
     setBusy(true);
