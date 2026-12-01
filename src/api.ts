@@ -110,6 +110,7 @@ export interface AdminData {
     email: string;
     activation_pending: boolean;
   }[];
+  enrolled_students_count?: number;
 }
 export interface Demand {
   period: string;
